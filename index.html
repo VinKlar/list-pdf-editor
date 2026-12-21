@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Лист — редактор PDF</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand" aria-label="Лист, редактор PDF">
+        <span class="brand-mark">Л</span>
+        <span>Лист</span>
+      </div>
+      <div class="header-center">
+        <div class="file-name" id="fileName">Новый документ</div>
+        <div class="search-box" id="searchBox" hidden>
+          <span class="search-icon">⌕</span>
+          <input id="searchInput" type="search" placeholder="Найти текст…" autocomplete="off" />
+          <span class="search-status" id="searchStatus"></span>
+          <button class="search-nav" id="searchPrev" title="Предыдущее совпадение" disabled>↑</button>
+          <button class="search-nav" id="searchNext" title="Следующее совпадение" disabled>↓</button>
+        </div>
+      </div>
+      <div class="top-actions">
+        <label class="button button-secondary" for="fileInput">Открыть PDF</label>
+        <input id="fileInput" type="file" accept="application/pdf,.pdf" hidden />
+        <label class="button button-secondary" id="appendLabel" for="appendInput" hidden>Добавить PDF</label>
+        <input id="appendInput" type="file" accept="application/pdf,.pdf" multiple hidden />
+        <button class="button button-primary" id="saveButton" disabled>Сохранить PDF</button>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <aside class="sidebar" aria-label="Страницы документа">
+        <div class="sidebar-title">
+          <span>Страницы</span>
+          <span class="page-count" id="pageCount">0</span>
+        </div>
+        <div class="thumbnails" id="thumbnails"></div>
+      </aside>
+
+      <section class="workspace">
+        <div class="toolbar" id="toolbar">
+          <div class="tool-group">
+            <button class="tool active" data-tool="select" title="Просмотр">↖ <span>Просмотр</span></button>
+            <button class="tool" data-tool="text" title="Добавить текст">T <span>Текст</span></button>
+            <button class="tool" data-tool="draw" title="Рисовать">✎ <span>Рисовать</span></button>
+            <button class="tool" id="ocrButton" data-tool="ocr" title="Распознать текст" disabled>▣ <span>OCR</span></button>
+          </div>
+          <div class="tool-options">
+            <button class="icon-button" id="undoButton" disabled title="Отменить">↶</button>
+            <button class="icon-button danger" id="deletePage" disabled title="Удалить страницу">⌫</button>
+          </div>
+          <div class="page-navigation" id="pageNavigation" hidden>
+            <button class="icon-button" id="prevPage" title="Предыдущая страница">←</button>
+            <span><input id="pageInput" type="number" min="1" value="1" aria-label="Номер страницы" /> из <b id="totalPages">1</b></span>
+            <button class="icon-button" id="nextPage" title="Следующая страница">→</button>
+          </div>
+          <div class="zoom-controls">
+            <button class="icon-button" id="zoomOut" disabled>−</button>
+            <span id="zoomLabel">100%</span>
+            <button class="icon-button" id="zoomIn" disabled>+</button>
+          </div>
+        </div>
+
+        <div class="draw-toolbar" id="drawToolbar" hidden>
+          <strong>РИСОВАНИЕ</strong>
+          <button class="draw-action active" data-draw-mode="freehand">✎ Кисть</button>
+          <button class="draw-action" data-draw-mode="line" title="Shift — шаг 45°, Alt или Ctrl — рисовать из центра">╱ Линия</button>
+          <button class="draw-action" data-draw-mode="rectangle" title="Shift — квадрат, Alt или Ctrl — рисовать из центра">□ Прямоугольник</button>
+          <button class="draw-action" data-draw-mode="ellipse" title="Shift — круг, Alt или Ctrl — рисовать из центра">○ Эллипс</button>
+          <button class="draw-action" data-draw-mode="move" title="Маркеры меняют размер и угол. Shift ограничивает, Alt/Ctrl создаёт копию при перемещении">✥ Переместить</button>
+          <label class="draw-setting" title="Цвет и толщина контура">
+            <span>Контур</span>
+            <input class="draw-color-input" type="color" id="colorInput" value="#e05a47" />
+            <input class="draw-range" type="range" id="sizeInput" min="2" max="48" value="18" />
+            <output id="sizeOutput">18</output>
+          </label>
+          <label class="draw-setting" title="Цвет и непрозрачность заливки">
+            <span>Заливка</span>
+            <input class="draw-color-input" type="color" id="fillColorInput" value="#e05a47" />
+            <input class="draw-range" type="range" id="fillOpacityInput" min="0" max="100" value="0" />
+            <output id="fillOpacityOutput">0%</output>
+          </label>
+        </div>
+
+        <div class="ocr-toolbar" id="ocrToolbar" hidden>
+          <strong>OCR</strong>
+          <button class="ocr-action" data-ocr-action="current">Текущая страница</button>
+          <button class="ocr-action" data-ocr-action="area">Выбрать область</button>
+          <button class="ocr-action" data-ocr-action="range">Выбрать страницы</button>
+          <button class="ocr-action" data-ocr-action="all">Все страницы</button>
+          <div class="ocr-range-box" id="ocrRangeBox" hidden>
+            <input id="ocrRange" type="text" placeholder="Например: 1-3, 5" aria-label="Страницы для OCR" />
+            <button class="button button-primary" id="ocrRangeStart">Распознать</button>
+          </div>
+          <div class="ocr-inline-progress" id="ocrProgress" hidden>
+            <span id="ocrProgressText">Подготовка OCR…</span>
+            <progress id="ocrProgressBar" max="100" value="0"></progress>
+            <span id="ocrProgressPercent">0%</span>
+            <button class="ocr-stop" id="ocrCancel" hidden>Остановить</button>
+          </div>
+        </div>
+
+        <div class="stage" id="stage">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon">PDF</div>
+            <h1>Откройте документ</h1>
+            <p>Добавляйте текст и пометки прямо поверх страниц, а затем скачайте новую версию PDF.</p>
+            <label class="button button-primary large" for="fileInput">Выбрать PDF</label>
+            <small>Файл обрабатывается только в вашем браузере</small>
+          </div>
+          <div class="page-wrap" id="pageWrap" hidden>
+            <canvas id="pdfCanvas"></canvas>
+            <div class="ocr-regions" id="ocrRegions"></div>
+            <div class="text-layer" id="textLayer"></div>
+            <canvas id="editCanvas"></canvas>
+            <div class="ocr-selection" id="ocrSelection" hidden></div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="vendor/tesseract/tesseract.min.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

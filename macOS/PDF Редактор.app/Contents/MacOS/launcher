@@ -1,0 +1,18 @@
+#!/bin/bash
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+cd "$ROOT" || exit 1
+URL="http://127.0.0.1:8080"
+
+if ! curl -fsS "$URL" >/dev/null 2>&1; then
+  if command -v python3 >/dev/null 2>&1; then
+    nohup python3 server.py >"${TMPDIR:-/tmp}/pdf-editor.log" 2>&1 &
+  elif command -v node >/dev/null 2>&1; then
+    nohup node server.mjs >"${TMPDIR:-/tmp}/pdf-editor.log" 2>&1 &
+  else
+    osascript -e 'display alert "PDF Редактор" message "Для запуска установите Python 3 или Node.js." as critical'
+    exit 1
+  fi
+  sleep 1
+fi
+
+open "$URL"
